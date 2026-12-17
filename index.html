@@ -3,55 +3,64 @@
   <head>
     <title>Page Embed</title>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
       .extension-button-grid {
-        display: none!important;
+        display: none !important;
       }
       body {
+        margin: 0;
         font-family: sans-serif;
         background: #000000;
       }
       .error {
-        color: red;
+        color: #ff4d4f;
         position: fixed;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
+        text-align: center;
       }
       .page-frame {
         border: 0;
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
+        inset: 0;
+        width: 100%;
+        height: 100%;
       }
     </style>
+  </head>
+  <body>
     <script>
-      var noHashLocation = window.location.href.split("#")[0];
       var params = new URLSearchParams(window.location.search);
-      var isValidURL = false;
-      if(params.get('url')) {
+      var rawUrl = params.get("url");
+      var parsedUrl = null;
+      if (rawUrl) {
         try {
-          var url = new URL(params.get('url'));
-          if(url) isValidURL = true;
-        } catch(err) {}
+          var candidate = new URL(rawUrl);
+          if (candidate.protocol === "https:" || candidate.protocol === "http:") {
+            parsedUrl = candidate;
+          }
+        } catch {}
       }
-      if(isValidURL) {
-        if(params.get('history') === 'disable') {
-          for(var i=0;i<500;i++) {
-            window.history.pushState({}, "Page Embed", noHashLocation + "#" + i);
+      if (parsedUrl) {
+        if (params.get("history") === "disable") {
+          var base = window.location.href.split("#")[0];
+          for (let i = 0; i < 500; i++) {
+            window.history.pushState({}, "Page Embed", `${base}#${i}`);
           }
         }
-        var element = document.createElement('iframe');
-        element.src = params.get('url');
-        element.classList.add('page-frame');
-        document.body.appendChild(element);
+        var iframe = document.createElement("iframe");
+        iframe.src = parsedUrl.href;
+        iframe.classList.add("page-frame");
+        iframe.setAttribute("referrerpolicy", "no-referrer");
+        document.body.appendChild(iframe);
       } else {
-        document.body.innerHTML = "<p class=\"error\">Please supply &quot;url&quot; URL parameter.</p>";
+        var errorEl = document.createElement("p");
+        errorEl.className = "error";
+        errorEl.textContent = 'Please supply a valid http(s) "url" parameter.';
+        document.body.appendChild(errorEl);
       }
     </script>
-  </head>
-  <body></body>
+  </body>
 </html>
